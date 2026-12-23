@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SignBridge prototype</title>
+<meta name="claude:search" content="Clickable prototype of a three-way sign language customer support video call. Step through setup, waiting, the call with customer, agent and interpreter views, a summary check and a transcript. Includes a wireframe view.">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#14233b;--mute:#475569;--line:#64748b;--act:#1d4ed8;--on:#fff;--turn:#ffd23f;--turnink:#14233b;--vid:#24344f;--vidink:#fff;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a2c;--card:#18263d;--ink:#eef2f8;--mute:#b8c4d6;--line:#8595ad;--act:#93b4ff;--on:#0f1a2c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1a2c;--card:#18263d;--ink:#eef2f8;--mute:#b8c4d6;--line:#8595ad;--act:#93b4ff;--on:#0f1a2c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",Verdana,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0}
+button{font:inherit;min-height:48px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.p,button[aria-pressed=true]{background:var(--act);color:var(--on);border-color:var(--act);font-weight:700}
+button:focus-visible{outline:3px solid var(--act);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.row>*{flex:1 1 140px}
+.vid{background:var(--vid);color:var(--vidink);border-radius:12px;display:grid;place-items:center;text-align:center;padding:12px;min-height:110px;border:6px solid transparent}
+.vid.big{min-height:260px}
+.vid.live{border-color:var(--turn)}
+.vid span{font-size:2.6rem;display:block}
+.banner{background:var(--turn);color:var(--turnink);border-radius:10px;padding:12px;font-weight:700}
+.box{background:var(--card);border-radius:10px;padding:12px;margin:12px 0}
+.mute{color:var(--mute)}
+.wire .vid,.wire .banner,.wire .box,.wire button{background:transparent!important;color:var(--ink)!important;border:2px dashed var(--line)!important}
+</style></head><body><main>
+<div class="row"><button id="wire" aria-pressed="false">Wireframe view</button><button id="restart">Start again</button></div>
+<div id="app"></div>
+</main>
+<script>
+const turns=[
+["agent","Hello, I am Priya from the bank. How can I help?"],
+["you","My card was charged twice at a shop yesterday."],
+["agent","I see two charges of ₹1,250. I can raise a dispute now."],
+["you","Yes, please raise it. When will I get the money?"],
+["agent","Usually within 7 working days. I will send the reference number."]];
+let s,i,view,issue,lang,note,handRaised;
+const $=q=>document.querySelector(q);
+const B=(t,a,c="",extra="")=>`<button class="${c}" data-a="${a}" ${extra}>${t}</button>`;
+const V=(ic,name,live,big)=>`<div class="vid ${live?"live":""} ${big?"big":""}"><div><span aria-hidden="true">${ic}</span>${name}</div></div>`;
+const pick=(list,cur,key)=>`<div class="row">${list.map(x=>B(x,key+":"+x,"",`aria-pressed="${x===cur}"`)).join("")}</div>`;
+function reset(){s="start";i=0;view="Customer";issue="Card or payment";lang="Indian Sign Language";note="";handRaised=false;draw()}
+function call(){
+const [who,text]=turns[i];
+const banner=handRaised?"Your turn is next. The agent has been asked to pause.":who==="you"?(view==="Customer"?"Your turn. Sign now.":"Customer is signing. Please wait."):(view==="Agent"?"Your turn. Speak in short sentences.":view==="Interpreter"?"Agent is speaking. Sign to customer.":"Agent is speaking. Watch the interpreter.");
+const interp=V("🤟","Interpreter: Ravi",view!=="Interpreter"&&who==="agent",view==="Customer");
+const cust=V("🧑","Customer",who==="you",view!=="Customer");
+const agent=V("🎧","Agent: Priya",who==="agent",false);
+const tiles=view==="Customer"?interp+`<div class="row">${agent}${V("🧑","You (check your hands are visible)",who==="you")}</div>`:cust+`<div class="row">${view==="Agent"?interp:agent}${V("🙂","You",false)}</div>`;
+const tools=view==="Customer"?B("✋ I want to sign","hand","p")+B("🔁 Please repeat","repeat")+B("🐢 Slower","slow"):view==="Agent"?B("Send text to customer","text")+B("Show document","doc"):B("Ask agent to pause","pause")+B("Request relief interpreter","relief");
+return `${pick(["Customer","Agent","Interpreter"],view,"view")}<div class="banner" role="status">${banner}</div>${note?`<div class="box" role="status">${note}</div>`:""}<div style="margin-top:12px">${tiles}</div><div class="box" aria-live="polite"><b>${who==="you"?"Customer":"Agent"}:</b> ${text}<div class="mute">${turns.slice(0,i).slice(-2).map(t=>(t[0]==="you"?"Customer: ":"Agent: ")+t[1]).join("<br>")}</div></div><div class="row">${tools}</div><div class="row">${B("Next turn (demo)","next")}${B("End call","end","p")}</div>`}
+function draw(){
+const screens={
+start:()=>`<h1>Get help in sign language</h1><p>What do you need help with?</p>${pick(["Card or payment","Account","Something else"],issue,"issue")}<p>Which language do you sign?</p>${pick(["Indian Sign Language","I prefer text chat"],lang,"lang")}${B(lang[0]==="I"&&lang[1]===" "?"Start text chat":"Check my camera","check","p")}`,
+check:()=>`<h1>Check your camera</h1>${V("🧑","Keep your face and both hands inside the frame",true,true)}<div class="box">✅ Light is good<br>✅ Hands visible<br>✅ Connection is good</div><div class="row">${B("Back","back")}${B("Call now","wait","p")}</div>`,
+wait:()=>`<h1>Finding your interpreter</h1><div class="banner" role="status">You are 2nd in line. About 3 minutes.</div><div class="box">Topic: ${issue}<br>You do not need to watch. The screen will flash once and the phone will vibrate.</div><div class="row">${B("Use text chat instead","textchat")}${B("Interpreter is ready (demo)","join","p")}</div>`,
+call,
+chat:()=>`<h1>Text chat with Priya</h1><div class="box"><b>Agent:</b> Hello. Please type your problem.</div><div class="row">${B("Back to start","back")}</div>`,
+sum:()=>`<h1>Is this correct?</h1><div class="box">Problem: card charged twice, ₹1,250<br>Action: dispute raised<br>Money back: usually within 7 working days<br>Reference: DSP-48213</div>${note?`<div class="box" role="status">${note}</div>`:""}<div class="row">${B("Something is wrong","wrong")}${B("Yes, this is correct","done","p")}</div>`,
+done:()=>`<h1>Saved</h1><div class="box">Your summary and captions are saved. Reference: DSP-48213</div><h2>Transcript</h2><div class="box">${turns.map(t=>(t[0]==="you"?"Customer: ":"Agent: ")+t[1]).join("<br>")}</div>`};
+const f=document.activeElement&&document.activeElement.dataset.a;$("#app").innerHTML=screens[s]();if(f){const t=$(`[data-a="${f}"]`)||$("#app button");t&&t.focus()}}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+if(b.id==="restart")return reset();
+if(b.id==="wire"){const on=document.body.classList.toggle("wire");b.setAttribute("aria-pressed",on);return}
+const [a,v]=b.dataset.a.split(":");note="";
+if(a==="view")view=v;else if(a==="issue")issue=v;else if(a==="lang")lang=v;
+else if(a==="check")s=lang==="I prefer text chat"?"chat":"check";
+else if(a==="textchat")s="chat";else if(a==="back")s="start";else if(a==="wait")s="wait";
+else if(a==="join"){s="call";navigator.vibrate&&navigator.vibrate(200)}
+else if(a==="next"){handRaised=false;i=Math.min(i+1,turns.length-1)}
+else if(a==="hand")handRaised=true;
+else if(a==="repeat")note="Repeat request sent to the interpreter.";
+else if(a==="slow")note="The agent and interpreter have been asked to slow down.";
+else if(a==="text")note="Text sent. It appears in the customer's captions.";
+else if(a==="doc")note="Document shared. Signing pauses while the customer reads.";
+else if(a==="pause")note="Agent sees: please pause.";
+else if(a==="relief")note="Relief interpreter requested. The call stays connected.";
+else if(a==="end")s="sum";
+else if(a==="wrong")note="Priya and the interpreter will stay on the call to correct it.";
+else if(a==="done")s="done";
+draw()});
+reset();
+</script></body></html>
